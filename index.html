@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rudra Enterprise — QR Code Print</title>
+  <style>
+    :root {
+      --navy: #0f2557;
+      --gold: #d4a017;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --border: #d7deea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: #162033;
+    }
+    .topbar {
+      background: linear-gradient(135deg, var(--navy), #1c3f8a);
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .topbar h1 { margin: 0; font-size: 20px; }
+    .topbar p { margin: 2px 0 0; font-size: 13px; opacity: 0.9; }
+    .badge {
+      background: var(--gold);
+      color: #111;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      border: none;
+    }
+    .btn-print {
+      background: var(--navy);
+      color: #fff;
+    }
+    .btn-clear {
+      background: #eef2f7;
+      color: #1e293b;
+      border: 1px solid var(--border);
+    }
+
+    /* A4 Sheet Preview */
+    .sheet-wrap {
+      display: flex;
+      justify-content: center;
+    }
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #fff;
+      padding: 10mm;
+      box-shadow: 0 10px 30px rgba(15, 37, 87, 0.12);
+      display: grid;
+      gap: 6mm;
+      align-content: start;
+    }
+    .cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    .qr-tile {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      break-inside: avoid;
+    }
+    .qr-tile img {
+      width: 100%;
+      max-width: 150px;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+    }
+    .qr-title {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .qr-sub {
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .topbar, .panel { display: none !important; }
+      .container, .sheet-wrap { margin: 0; padding: 0; }
+      .sheet {
+        width: 210mm;
+        min-height: auto;
+        box-shadow: none;
+        padding: 8mm;
+      }
+      .qr-tile { border-color: #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Rudra Enterprise — QR Code Print Sheet</h1>
+      <p>Tarsadi, Kosamba • 9638293780 / 9638487700</p>
+    </div>
+    <span class="badge">A4 Multi-Up Print</span>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div>
+        <label for="qrFiles">QR Code Images (એકસાથે ઘણા સિલેક્ટ કરો)</label>
+        <input id="qrFiles" type="file" accept="image/*" multiple />
+      </div>
+      <div>
+        <label for="copies">દરેક QR ની નકલ (Copies)</label>
+        <input id="copies" type="number" min="1" max="40" value="4" />
+      </div>
+      <div>
+        <label for="gridCols">એક હરોળમાં QR (Columns)</label>
+        <select id="gridCols">
+          <option value="cols-2">2 per row (મોટા)</option>
+          <option value="cols-3" selected>3 per row (મીડિયમ)</option>
+          <option value="cols-4">4 per row (નાના)</option>
+        </select>
+      </div>
+      <div>
+        <label for="labelText">લેબલ / નામ</label>
+        <input id="labelText" type="text" value="Rudra Enterprise" />
+      </div>
+      <div>
+        <button class="btn-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+      <div>
+        <button class="btn-clear" onclick="clearSheet()">Clear</button>
+      </div>
+    </section>
+
+    <section class="sheet-wrap">
+      <div id="sheet" class="sheet cols-3"></div>
+    </section>
+  </main>
+
+  <script>
+    const qrFiles = document.getElementById('qrFiles');
+    const copiesInput = document.getElementById('copies');
+    const gridCols = document.getElementById('gridCols');
+    const labelText = document.getElementById('labelText');
+    const sheet = document.getElementById('sheet');
+
+    let uploadedImages = [];
+
+    function renderSheet() {
+      sheet.className = 'sheet ' + gridCols.value;
+      sheet.innerHTML = '';
+      const copies = Math.max(1, Math.min(40, parseInt(copiesInput.value || '1', 10)));
+      const label = labelText.value.trim();
+
+      if (uploadedImages.length === 0) {
+        for (let i = 0; i < 6; i++) {
+          const tile = document.createElement('div');
+          tile.className = 'qr-tile';
+          tile.innerHTML = `<div class="qr-title">${label || 'QR Slot'}</div><div class="qr-sub">QR ઈમેજ અપલોડ કરો</div>`;
+          sheet.appendChild(tile);
+        }
+        return;
+      }
+
+      uploadedImages.forEach((src, idx) => {
+        for (let c = 0; c < copies; c++) {
+          const tile = document.createElement('div');
+          tile.className = 'qr-tile';
+          tile.innerHTML = `
+            <img src="${src}" alt="QR ${idx + 1}" />
+            <div class="qr-title">${label || 'Rudra Enterprise'}</div>
+            <div class="qr-sub">Copy ${c + 1}</div>
+          `;
+          sheet.appendChild(tile);
+        }
+      });
+    }
+
+    qrFiles.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      const readers = files.map(file => new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      }));
+      uploadedImages = await Promise.all(readers);
+      renderSheet();
+    });
+
+    copiesInput.addEventListener('input', renderSheet);
+    gridCols.addEventListener('change', renderSheet);
+    labelText.addEventListener('input', renderSheet);
+
+    function clearSheet() {
+      uploadedImages = [];
+      qrFiles.value = '';
+      renderSheet();
+    }
+
+    renderSheet();
+  </script>
+</body>
+</html>
