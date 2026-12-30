@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rudra Enterprise — QR Code Print</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --navy: #0f2557;
@@ -49,7 +50,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 18px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 14px;
@@ -74,6 +75,10 @@
       font-weight: 700;
       border: none;
     }
+    .btn-gen {
+      background: #0f766e;
+      color: #fff;
+    }
     .btn-print {
       background: var(--navy);
       color: #fff;
@@ -84,11 +89,7 @@
       border: 1px solid var(--border);
     }
 
-    /* A4 Sheet Preview */
-    .sheet-wrap {
-      display: flex;
-      justify-content: center;
-    }
+    .sheet-wrap { display: flex; justify-content: center; }
     .sheet {
       width: 210mm;
       min-height: 297mm;
@@ -126,10 +127,7 @@
       font-weight: 700;
       color: var(--navy);
     }
-    .qr-sub {
-      font-size: 10px;
-      color: #64748b;
-    }
+    .qr-sub { font-size: 10px; color: #64748b; }
 
     @media print {
       body { background: #fff; }
@@ -151,13 +149,23 @@
       <h1>Rudra Enterprise — QR Code Print Sheet</h1>
       <p>Tarsadi, Kosamba • 9638293780 / 9638487700</p>
     </div>
-    <span class="badge">A4 Multi-Up Print</span>
+    <span class="badge">Generate + A4 Print</span>
   </header>
 
   <main class="container">
     <section class="panel">
+      <div style="grid-column: span 2;">
+        <label for="qrText">નવો QR બનાવવા લિંક / UPI ID / ટેક્સ્ટ</label>
+        <input id="qrText" type="text" placeholder="ઉદા. upi://pay?pa=yourid@upi&pn=Rudra%20Enterprise અથવા https://..." />
+      </div>
       <div>
-        <label for="qrFiles">QR Code Images (એકસાથે ઘણા સિલેક્ટ કરો)</label>
+        <button class="btn-gen" onclick="generateAndAddQR()">Generate & Add</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div>
+        <label for="qrFiles">અથવા QR ઈમેજ અપલોડ કરો</label>
         <input id="qrFiles" type="file" accept="image/*" multiple />
       </div>
       <div>
@@ -184,6 +192,8 @@
       </div>
     </section>
 
+    <div id="tempQr" style="display:none;"></div>
+
     <section class="sheet-wrap">
       <div id="sheet" class="sheet cols-3"></div>
     </section>
@@ -191,12 +201,39 @@
 
   <script>
     const qrFiles = document.getElementById('qrFiles');
+    const qrText = document.getElementById('qrText');
     const copiesInput = document.getElementById('copies');
     const gridCols = document.getElementById('gridCols');
     const labelText = document.getElementById('labelText');
     const sheet = document.getElementById('sheet');
+    const tempQr = document.getElementById('tempQr');
 
-    let uploadedImages = [];
+    let qrImages = [];
+
+    function generateAndAddQR() {
+      const value = qrText.value.trim();
+      if (!value) {
+        alert('પહેલા લિંક, UPI ID કે ટેક્સ્ટ નાખો.');
+        return;
+      }
+      tempQr.innerHTML = '';
+      new QRCode(tempQr, {
+        text: value,
+        width: 300,
+        height: 300,
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      setTimeout(() => {
+        const canvas = tempQr.querySelector('canvas');
+        const img = tempQr.querySelector('img');
+        const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+        if (dataUrl) {
+          qrImages.push(dataUrl);
+          renderSheet();
+        }
+      }, 60);
+    }
 
     function renderSheet() {
       sheet.className = 'sheet ' + gridCols.value;
@@ -204,17 +241,17 @@
       const copies = Math.max(1, Math.min(40, parseInt(copiesInput.value || '1', 10)));
       const label = labelText.value.trim();
 
-      if (uploadedImages.length === 0) {
+      if (qrImages.length === 0) {
         for (let i = 0; i < 6; i++) {
           const tile = document.createElement('div');
           tile.className = 'qr-tile';
-          tile.innerHTML = `<div class="qr-title">${label || 'QR Slot'}</div><div class="qr-sub">QR ઈમેજ અપલોડ કરો</div>`;
+          tile.innerHTML = `<div class="qr-title">${label || 'QR Slot'}</div><div class="qr-sub">QR બનાવો અથવા ઈમેજ અપલોડ કરો</div>`;
           sheet.appendChild(tile);
         }
         return;
       }
 
-      uploadedImages.forEach((src, idx) => {
+      qrImages.forEach((src, idx) => {
         for (let c = 0; c < copies; c++) {
           const tile = document.createElement('div');
           tile.className = 'qr-tile';
@@ -235,7 +272,8 @@
         reader.onload = () => resolve(reader.result);
         reader.readAsDataURL(file);
       }));
-      uploadedImages = await Promise.all(readers);
+      const loaded = await Promise.all(readers);
+      qrImages = qrImages.concat(loaded);
       renderSheet();
     });
 
@@ -244,7 +282,7 @@
     labelText.addEventListener('input', renderSheet);
 
     function clearSheet() {
-      uploadedImages = [];
+      qrImages = [];
       qrFiles.value = '';
       renderSheet();
     }
